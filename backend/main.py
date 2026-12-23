@@ -8,6 +8,7 @@ from groq import Groq
 from ingest import collection, add_pdf, ensure_indexed, UPLOAD_DIR
 
 load_dotenv()                                  # read the .env file
+load_dotenv(".env.development.local")          # v0/Vercel dev env vars
 
 _ai = None
 

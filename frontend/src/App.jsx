@@ -1,7 +1,19 @@
 import { useEffect, useState } from "react";
 import "./App.css";
 
-const API = "http://localhost:8000";
+// In dev, "/api" is proxied to the FastAPI server by vite.config.js.
+// For a deployed frontend, set VITE_API_URL to the backend's public URL.
+const API = import.meta.env.VITE_API_URL || "/api";
+
+async function errorMessage(res, fallback) {
+  try {
+    const data = await res.json();
+    if (typeof data.detail === "string") return data.detail;
+  } catch {
+    // not JSON
+  }
+  return fallback;
+}
 
 const SLIDES = [
   { id: 0, prefix: "Desk", section: "Query Desk", sub: "Ask questions & upload PDFs" },
@@ -86,9 +98,12 @@ function App() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ question: myQuestion }),
       });
-      if (!res.ok) throw new Error("Server error");
-      const data = await res.json();
-      addMessage({ role: "bot", text: data.answer, sources: data.sources });
+      if (!res.ok) {
+        addMessage({ role: "bot", text: await errorMessage(res, `Server error (${res.status}).`) });
+      } else {
+        const data = await res.json();
+        addMessage({ role: "bot", text: data.answer, sources: data.sources });
+      }
     } catch {
       addMessage({ role: "bot", text: "Oops! Is the backend running?" });
     }
